@@ -1,8 +1,11 @@
 ;; #+TITLE: Advent of Code 2026
 
-;; Semi-"literate" (as in Knuth) solutions to 2026 AOC problems.  I used
-;; [[https://github.com/eigenhombre/organalia][organalia]] to generate this README
-;; from the source..
+;; Semi-"literate" (as in Knuth) solutions to 2026 AOC problems.  I
+;; used [[https://github.com/eigenhombre/organalia][organalia]] to
+;; generate this README from the source..
+
+;; Not shown here, I defined a ~check~ macro which defines unit-tested
+;; assertions I can run with a few keystrokes.
 
 ;; organalia: off
 (ns aoc2026.core
@@ -67,7 +70,9 @@
 
 (comment
   ;; For AOC website:
-  (product-of-top-3-ids input))
+  (product-of-top-3-ids input)
+  ;; ... output not shown ...
+  )
 
 (defn product-of-bottom-3-ids [ids]
   (->> ids
@@ -85,7 +90,9 @@
 
 (comment
   ;; For AOC website:
-  (product-of-bottom-3-ids input))
+  (product-of-bottom-3-ids input)
+  ;; ... output not shown ...
+  )
 
 ;; You could DRY these two out even more by injecting either ~reverse~
 ;; or ~identity~ depending on an optional second argument, but

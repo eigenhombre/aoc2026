@@ -1,9 +1,12 @@
 #+OPTIONS: toc:nil num:nil
 #+TITLE: Advent of Code 2026
 
-Semi-"literate" (as in Knuth) solutions to 2026 AOC problems.  I used
-[[https://github.com/eigenhombre/organalia][organalia]] to generate this README
-from the source..
+Semi-"literate" (as in Knuth) solutions to 2026 AOC problems.  I
+used [[https://github.com/eigenhombre/organalia][organalia]] to
+generate this README from the source..
+
+Not shown here, I defined a ~check~ macro which defines unit-tested
+assertions I can run with a few keystrokes.
 
 * December 1
 
@@ -52,7 +55,9 @@ I saved my input to the desktop as "input":
 #+BEGIN_SRC
 (comment
   ;; For AOC website:
-  (product-of-top-3-ids input))
+  (product-of-top-3-ids input)
+  ;; ... output not shown ...
+  )
 #+END_SRC
 
 
@@ -79,7 +84,9 @@ I saved my input to the desktop as "input":
 #+BEGIN_SRC
 (comment
   ;; For AOC website:
-  (product-of-bottom-3-ids input))
+  (product-of-bottom-3-ids input)
+  ;; ... output not shown ...
+  )
 #+END_SRC
 
 You could DRY these two out even more by injecting either ~reverse~
