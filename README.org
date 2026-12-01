@@ -1,6 +1,10 @@
 #+OPTIONS: toc:nil num:nil
 #+TITLE: Advent of Code 2026
 
+Semi-"literate" (as in Knuth) solutions to 2026 AOC problems.  I used
+[[https://github.com/eigenhombre/organalia][organalia]] to generate this README
+from the source..
+
 * December 1
 
 Find the product of the three most common IDs.  This is easily done

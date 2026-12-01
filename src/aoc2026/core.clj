@@ -1,4 +1,9 @@
 ;; #+TITLE: Advent of Code 2026
+
+;; Semi-"literate" (as in Knuth) solutions to 2026 AOC problems.  I used
+;; [[https://github.com/eigenhombre/organalia][organalia]] to generate this README
+;; from the source..
+
 ;; organalia: off
 (ns aoc2026.core
   (:gen-class)
