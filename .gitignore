@@ -1,0 +1,8 @@
+*.class
+*.jar
+.DS_Store
+.clj-kondo/.cache/
+.cpcache/
+.lsp/
+.nrepl-port
+target/

@@ -1,0 +1,83 @@
+#+OPTIONS: toc:nil num:nil
+#+TITLE: Advent of Code 2026
+
+* December 1
+
+Find the product of the three most common IDs.  This is easily done
+as a series of purely functional transformations.
+
+#+BEGIN_SRC
+(defn product-of-top-3-ids [ids]
+  (->> ids
+       frequencies
+       (sort-by second)
+       reverse
+       (take 3)
+       (map first)
+       (apply *)))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(def example-ids
+  (list 57 57 55 57 76 78 57 45 43 78 43 76
+        43 78 57 45 57 76 43 43 76))
+#+END_SRC
+
+On the example data, this gives:
+
+#+BEGIN_SRC
+(check
+  (= (product-of-top-3-ids example-ids)
+     ;;=>
+     186276))
+#+END_SRC
+
+I saved my input to the desktop as "input":
+
+#+BEGIN_SRC
+(def input
+  (map #(Integer. %)
+       (str/split (->> "/Desktop/input"
+                       (str (System/getenv "HOME"))
+                       slurp)
+                  #"\n")))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(comment
+  ;; For AOC website:
+  (product-of-top-3-ids input))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(defn product-of-bottom-3-ids [ids]
+  (->> ids
+       frequencies
+       (sort-by second)
+       ;; reverse   ;; Least common first
+       (take 3)
+       (map first)
+       (apply *)))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(check
+  (= (product-of-bottom-3-ids example-ids)
+     ;;=>
+     193050))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(comment
+  ;; For AOC website:
+  (product-of-bottom-3-ids input))
+#+END_SRC
+
+You could DRY these two out even more by injecting either ~reverse~
+or ~identity~ depending on an optional second argument, but
+probably not worth the trouble.
