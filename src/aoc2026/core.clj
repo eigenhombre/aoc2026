@@ -63,9 +63,8 @@
 ;; I saved my input to the desktop as "input":
 (def input
   (map #(Integer. %)
-       (str/split (->> "/Desktop/input"
-                       (str (System/getenv "HOME"))
-                       slurp)
+       (str/split (slurp (str (System/getenv "HOME")
+                              "/Desktop/input"))
                   #"\n")))
 
 (comment
