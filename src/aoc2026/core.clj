@@ -1,8 +1,10 @@
 ;; #+TITLE: Advent of Code 2026
 
-;; Semi-"literate" (as in Knuth) solutions to 2026 AOC problems.  I
-;; used [[https://github.com/eigenhombre/organalia][organalia]] to
-;; generate this README from the source..
+;; Semi-"literate" (as in
+;; [[https://en.wikipedia.org/wiki/Literate_programming][Knuth]])
+;; solutions to 2026 AOC problems.  I used
+;; [[https://github.com/eigenhombre/organalia][organalia]] to generate
+;; this README from the source.
 
 ;; Not shown here, I defined a ~check~ macro which defines unit-tested
 ;; assertions I can run with a few keystrokes.
