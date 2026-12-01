@@ -56,18 +56,18 @@
 
 ;; On the example data, this gives:
 (check
-  (= (product-of-top-3-ids example-ids)
-     ;;=>
-     186276))
+ (= (product-of-top-3-ids example-ids)
+    ;;=>
+    186276))
 
 ;; I saved my input to the desktop as "input":
-(def input
-  (map #(Integer. %)
-       (str/split (slurp (str (System/getenv "HOME")
-                              "/Desktop/input"))
-                  #"\n")))
-
 (comment
+  (def input
+    (map #(Integer. %)
+         (str/split (slurp (str (System/getenv "HOME")
+                                "/Desktop/input"))
+                    #"\n")))
+
   ;; For AOC website:
   (product-of-top-3-ids input)
   ;; ... output not shown ...
