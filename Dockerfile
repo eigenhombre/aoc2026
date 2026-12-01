@@ -5,4 +5,4 @@ COPY deps.edn build.clj Makefile tests.edn ./
 COPY src ./src
 COPY test ./test
 
-RUN make test readme
+RUN make test
