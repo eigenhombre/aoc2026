@@ -6,7 +6,6 @@ COPY deps.edn build.clj Makefile tests.edn ./
 RUN make deps
 
 COPY src ./src
-COPY resources ./resources
 COPY test ./test
 
 RUN make test readme
