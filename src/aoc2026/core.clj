@@ -58,9 +58,9 @@
 
 ;; On the example data, this gives:
 (check
- (= (product-of-top-3-ids example-ids)
-    ;;=>
-    186276))
+  (= (product-of-top-3-ids example-ids)
+     ;;=>
+     186276))
 
 ;; I saved my input to the desktop as "input":
 (comment
@@ -98,3 +98,150 @@
 ;; You could DRY these two out even more by injecting either ~reverse~
 ;; or ~identity~ depending on an optional second argument, but
 ;; probably not worth the trouble.
+
+;; * December 2
+
+;; Helper function to turn a symbol or string into a list of keywords:
+(defn- sym->kws [s]
+  (->> s
+       str
+       (map (comp keyword str))
+       ;; Keep only valid colors (e.g. ditch newlines):
+       (filter #{:r :o :y :g :b :v})
+       vec))
+
+;; Example:
+(sym->kws 'roygbv)
+;;=>
+[:r :o :y :g :b :v]
+
+;; The terrain is an endless cycle of the colors (caution: infinite):
+(def terrain (->> 'roygbv
+                  sym->kws
+                  cycle))
+
+;; One can travel as far as one likes:
+(vec (take 10 terrain))
+;;=>
+[:r :o :y :g :b :v :r :o :y :g]
+
+
+;; The slightly tricky aspect of this problem is that if the robot is
+;; currently on the desired color, it has to move forward to the next
+;; occurrence of that color, rather than being "already done."
+;;
+;; What this means is that the first or current color of the terrain
+;; doesn't matter and can be discarded, but we have to add it to the
+;; count.
+(defn how-far-to-move [color terrain]
+  (->> terrain
+       ;; Drop the first one:
+       rest
+       (take-while #(not (= color %)))
+       count
+       ;; Include the first one:
+       inc))
+
+(check
+  (= (how-far-to-move :r terrain)
+     6)
+  (= (how-far-to-move :o terrain)
+     1))
+
+(defn run-program
+  ([prog terrain]
+   (run-program 0 prog terrain))
+  ([dist [color & remaining-prog] terrain]
+   (if-not color
+     dist
+     (let [n (how-far-to-move color terrain)]
+       (recur (+ n dist)
+              remaining-prog
+              (drop n terrain))))))
+
+(check
+  (= (run-program (sym->kws 'roygbv) terrain)
+     11)
+  (= (run-program (sym->kws 'vbgyor) terrain)
+     30)
+  (= (run-program (sym->kws 'vvvvvv) terrain)
+     35))
+
+;; Once again, the current input is on the Desktop, but our helper
+;; function still works:
+(comment
+  (def input
+    (sym->kws (slurp (str (System/getenv "HOME")
+                          "/Desktop/input"))))
+  (run-program input terrain))
+
+;; Now for the variation: pick the "rearrangement" of the "program"
+;; which gives the longest journey.  The input is over a thousand
+;; elements long, so it will be prohibitively expensive to try and
+;; explore all the different permutations, but the instructions imply
+;; we should pick the "longest next path" each time. In other words,
+;; you don't have to try every possible permutation, but rather choose
+;; the available letters left to you that give the longest next
+;; increment.
+;;
+;; So we can treat the robot's "program" simply as a bag of colors,
+;; and we want to choose the available color which gives the longest
+;; path length in the next increment.
+
+(comment
+  (frequencies input)
+  ;;=> MY VALUES ONLY:
+  {:g 217, :r 286, :o 168, :v 101, :b 245})
+
+;; A helper function returns the best color and the distance the robot walks:
+(defn- best-color-and-dist [color-freqs terrain]
+  (->> color-freqs
+       keys
+       (map (juxt identity #(how-far-to-move % terrain)))
+       (sort-by second)
+       (remove (comp zero? second))
+       last))
+
+;; Once a color is picked, we want to be able to remove it. When a
+;; count of the color frequency goes to zero, we remove that color
+;; entirely.
+(defn- remove-color [colors-freq color]
+  (->> (update colors-freq color dec)
+       (remove (comp zero? second))
+       (into {})))
+
+;; For example,
+(comment
+  (remove-color {:red 10, :o 1} :o)
+  ;;=>
+  {:red 10})
+
+;; In every iteration, we pick the best color, its distance, and
+;; determine the new distance and the new color frequencies.  We're done
+;; when there are no more colors to choose from.
+(defn optimizing-program
+  ([prog terrain]
+   (optimizing-program 0 (frequencies prog) terrain))
+  ([dist color-freqs terrain]
+   (if (empty? color-freqs)
+     dist
+     (let [[color this-dist] (best-color-and-dist color-freqs terrain)]
+       (recur (+ dist this-dist)
+              (remove-color color-freqs color)
+              (drop this-dist terrain))))))
+
+(check
+  (is (= (optimizing-program (sym->kws 'vrvbvg) terrain)
+         ;;=>
+         33))
+  (is (= (optimizing-program (sym->kws 'groovyyoyo) terrain)
+         ;;=>
+         55))
+  (is (= (optimizing-program (sym->kws 'roygbvroygbvroygbv) terrain)
+         ;;=>
+         103)))
+
+(comment
+  (optimizing-program input terrain)
+  ;;=> MY VALUES ONLY:
+  6097)
