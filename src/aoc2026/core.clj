@@ -63,12 +63,12 @@
      186276))
 
 ;; I saved my input to the desktop as "input":
+(defn slurp-input []
+  (slurp (str (System/getenv "HOME")
+              "/Desktop/input")))
 (comment
   (def input
-    (map #(Integer. %)
-         (str/split (slurp (str (System/getenv "HOME")
-                                "/Desktop/input"))
-                    #"\n")))
+    (map #(Integer. %) (str/split (slurp-input) #"\n")))
 
   ;; For AOC website:
   (product-of-top-3-ids input)
@@ -171,8 +171,7 @@
 ;; function still works:
 (comment
   (def input
-    (sym->kws (slurp (str (System/getenv "HOME")
-                          "/Desktop/input"))))
+    (sym->kws (slurp-input)))
   (run-program input terrain))
 
 ;; Now for the variation: pick the "rearrangement" of the "program"
@@ -245,3 +244,121 @@
   (optimizing-program input terrain)
   ;;=> MY VALUES ONLY:
   6097)
+
+;; * December 3
+
+;; I like how these forest maps look like little roguelike game boards.
+
+;; For my explorations, I'm going to organize my maps like this, for
+;; readability in my editor:
+(def trees1-str "
+.##..
+.##.#
+.....
+#.##.
+..##.
+")
+
+;; To consume these,
+(defn- read-trees [trees-str]
+  (->> trees-str
+       str/split-lines
+       (remove empty?)
+       vec))
+
+(def trees1 (read-trees trees1-str))
+trees1
+;;=>
+[".##.." ".##.#" "....." "#.##." "..##."]
+
+;; A point is a row, column pair $(r, c)$, with $(0, 0)$ being the upper left.
+;; For example, the upper square of ~trees1~ is:
+(def sq1 [[0 1]
+          [0 2]
+          [1 1]
+          [1 2]])
+
+;; We define a helper to tell whether a point is a tree:
+(defn- tree? [board point] (= \# (get-in board point)))
+
+(tree? trees1 [0 1])
+;;=>
+true
+
+(tree? trees1 [0 0])
+;;=>
+false
+
+;; This lets us define a "tree square detector":
+(defn- tree-square? [board sq]
+  (every? (partial tree? board) sq))
+
+(tree-square? trees1 [[0 1]
+                      [0 2]
+                      [1 1]
+                      [1 2]])
+;;=>
+true
+
+(tree-square? trees1 [[0 1]
+                      [0 2]
+                      [2 1]
+                      [2 2]])
+;;=>
+false
+
+;; We want to check all the squares in a given map.  First we need to
+;; know the height and width:
+(defn- dims [board]
+  [(count board) (count (first board))])
+
+(dims trees1)
+;;=>
+[5 5]
+
+;; .##..
+;; 01234
+
+;; Getting all the squares is a simple ~for~ comprehension:
+(defn- all-squares [board]
+  (let [[nr nc] (dims board)]
+    (for [r0 (range (- nr 1))
+          r1 (range (inc r0) nr)
+          c0 (range (- nc 1))
+          c1 (range (inc c0) nc)
+          :when (= (- r1 r0)
+                   (- c1 c0))]
+      [[r0 c0]
+       [r0 c1]
+       [r1 c0]
+       [r1 c1]])))
+
+;; And `tree-square` gives us the ones we want:
+(defn tree-squares [board]
+  (->> board
+       all-squares
+       (filter (partial tree-square? board))))
+
+;; Check a few of the test cases:
+(check (= 2 (count (tree-squares trees1)))
+       (= 1 (count (tree-squares (read-trees "
+#...#
+.....
+.....
+.....
+#...#"))))
+       (= 30 (count (tree-squares (read-trees "
+#####
+#####
+#####
+#####
+#####")))))
+
+;; Once again, 'input' was saved to the Desktop:
+(comment
+  (-> (slurp-input)
+      read-trees
+      tree-squares
+      count)
+  ;;=> MY INPUT ONLY:
+  408)
