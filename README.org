@@ -45,12 +45,16 @@ On the example data, this gives:
 I saved my input to the desktop as "input":
 
 #+BEGIN_SRC
+(defn slurp-input []
+  (slurp (str (System/getenv "HOME")
+              "/Desktop/input")))
+#+END_SRC
+
+
+#+BEGIN_SRC
 (comment
   (def input
-    (map #(Integer. %)
-         (str/split (slurp (str (System/getenv "HOME")
-                                "/Desktop/input"))
-                    #"\n")))
+    (map #(Integer. %) (str/split (slurp-input) #"\n")))
 
   ;; For AOC website:
   (product-of-top-3-ids input)
@@ -196,8 +200,7 @@ function still works:
 #+BEGIN_SRC
 (comment
   (def input
-    (sym->kws (slurp (str (System/getenv "HOME")
-                          "/Desktop/input"))))
+    (sym->kws (slurp-input)))
   (run-program input terrain))
 #+END_SRC
 
@@ -290,4 +293,297 @@ when there are no more colors to choose from.
   (optimizing-program input terrain)
   ;;=> MY VALUES ONLY:
   6097)
+#+END_SRC
+
+* December 3
+
+I like how these forest maps look like little roguelike game boards.
+
+For my explorations, I'm going to organize my maps like this, for
+readability in my editor:
+
+#+BEGIN_SRC
+(def trees1-str "
+.##..
+.##.#
+.....
+#.##.
+..##.
+")
+#+END_SRC
+
+To consume these,
+
+#+BEGIN_SRC
+(defn- read-trees [trees-str]
+  (->> trees-str
+       str/split-lines
+       (remove empty?)
+       vec))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(def trees1 (read-trees trees1-str))
+#+END_SRC
+
+
+#+BEGIN_SRC
+trees1
+#+END_SRC
+
+=>
+
+#+BEGIN_SRC
+[".##.." ".##.#" "....." "#.##." "..##."]
+#+END_SRC
+
+A point is a row, column pair $(r, c)$, with $(0, 0)$ being the upper left.
+For example, the upper square of ~trees1~ is:
+
+#+BEGIN_SRC
+(def sq1 [[0 1]
+          [0 2]
+          [1 1]
+          [1 2]])
+#+END_SRC
+
+We define a helper to tell whether a point is a tree:
+
+#+BEGIN_SRC
+(defn- tree? [board point] (= \# (get-in board point)))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(tree? trees1 [0 1])
+#+END_SRC
+
+=>
+
+#+BEGIN_SRC
+true
+#+END_SRC
+
+
+#+BEGIN_SRC
+(tree? trees1 [0 0])
+#+END_SRC
+
+=>
+
+#+BEGIN_SRC
+false
+#+END_SRC
+
+This lets us define a "tree square detector":
+
+#+BEGIN_SRC
+(defn- tree-square? [board sq]
+  (every? (partial tree? board) sq))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(tree-square? trees1 [[0 1]
+                      [0 2]
+                      [1 1]
+                      [1 2]])
+#+END_SRC
+
+=>
+
+#+BEGIN_SRC
+true
+#+END_SRC
+
+
+#+BEGIN_SRC
+(tree-square? trees1 [[0 1]
+                      [0 2]
+                      [2 1]
+                      [2 2]])
+#+END_SRC
+
+=>
+
+#+BEGIN_SRC
+false
+#+END_SRC
+
+We want to check all the squares in a given map.  First we need to
+know the height and width:
+
+#+BEGIN_SRC
+(defn- dims [board]
+  [(count board) (count (first board))])
+#+END_SRC
+
+
+#+BEGIN_SRC
+(dims trees1)
+#+END_SRC
+
+=>
+
+#+BEGIN_SRC
+[5 5]
+#+END_SRC
+
+Getting all the squares is a simple (though not optimally
+efficient) ~for~ comprehension:
+
+#+BEGIN_SRC
+(defn- all-squares [board]
+  (let [[nr nc] (dims board)]
+    (for [r0 (range (- nr 1))
+          r1 (range (inc r0) nr)
+          c0 (range (- nc 1))
+          c1 (range (inc c0) nc)
+          :when (= (- r1 r0)
+                   (- c1 c0))]
+      [[r0 c0]
+       [r0 c1]
+       [r1 c0]
+       [r1 c1]])))
+#+END_SRC
+
+And `tree-square` gives us the ones we want:
+
+#+BEGIN_SRC
+(defn tree-squares [board]
+  (->> board
+       all-squares
+       (filter (partial tree-square? board))))
+#+END_SRC
+
+Check a few of the test cases:
+
+#+BEGIN_SRC
+(defn read-tree-count [tree-str]
+  (->> tree-str
+       read-trees
+       tree-squares
+       count))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(check (= 2 (read-tree-count trees1-str))
+       (= 1 (read-tree-count "
+#...#
+.....
+.....
+.....
+#...#"))
+       (= 30 (read-tree-count "
+#####
+#####
+#####
+#####
+#####")))
+#+END_SRC
+
+Once again, 'input' was saved to the Desktop:
+
+#+BEGIN_SRC
+(comment
+  (-> (slurp-input)
+      read-trees
+      tree-squares
+      count)
+  ;;=> MY INPUT ONLY:
+  408)
+#+END_SRC
+
+Next: allow rotations.  Their notion of "square" looks a little
+funny given how my browser renders the text, but sketching out a
+few grids on paper reveals a simplifying assumption: that one can
+take any given square previously found of length $l$, and "rotate"
+it by $n$ steps, up to $l-1$.  "Rotation" here means that upper
+left moves right, upper right moves down, lower left moves up,
+lower right moves left.  One must then "multiply" the number of
+squares by $l$ to get the resulting set of points to test:
+
+#+BEGIN_SRC
+(defn- squares-with-rotation [board]
+  (let [[nr nc] (dims board)]
+    (apply concat
+           (for [r0 (range (- nr 1))
+                 r1 (range (inc r0) nr)
+                 c0 (range (- nc 1))
+                 c1 (range (inc c0) nc)
+                 :when (= (- r1 r0)
+                          (- c1 c0))]
+             (for [l (range (- c1 c0))]
+               [[r0 (+ c0 l)]
+                [(+ r0 l) c1]
+                [(- r1 l) c0]
+                [r1 (- c1 l)]])))))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(defn tree-squares-with-rotation [board]
+  (->> board
+       squares-with-rotation
+       (filter (partial tree-square? board))))
+#+END_SRC
+
+Do some checks.  Update our parse+count function:
+
+#+BEGIN_SRC
+(defn read-tree-count' [tree-str]
+  (->> tree-str
+       read-trees
+       tree-squares-with-rotation
+       count))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(check (= 1 (read-tree-count' "
+#...#
+.....
+.....
+.....
+#...#"))
+       (= 1 (read-tree-count' "
+....#..
+.......
+#......
+.......
+......#
+.......
+..#...."))
+       (= 6 (read-tree-count' "
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#.."))
+       (= 5 (read-tree-count' "
+#.###
+.##.#
+##.##
+.#.#.
+.##.#"))
+       (= 196 (read-tree-count' "
+#######
+#######
+#######
+#######
+#######
+#######
+#######")))
+#+END_SRC
+
+
+#+BEGIN_SRC
+(comment
+  (read-tree-count' (slurp-input))
+  ;;=>
+  2529)
 #+END_SRC

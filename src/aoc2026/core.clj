@@ -316,10 +316,8 @@ false
 ;;=>
 [5 5]
 
-;; .##..
-;; 01234
-
-;; Getting all the squares is a simple ~for~ comprehension:
+;; Getting all the squares is a simple (though not optimally
+;; efficient) ~for~ comprehension:
 (defn- all-squares [board]
   (let [[nr nc] (dims board)]
     (for [r0 (range (- nr 1))
@@ -340,19 +338,26 @@ false
        (filter (partial tree-square? board))))
 
 ;; Check a few of the test cases:
-(check (= 2 (count (tree-squares trees1)))
-       (= 1 (count (tree-squares (read-trees "
+
+(defn read-tree-count [tree-str]
+  (->> tree-str
+       read-trees
+       tree-squares
+       count))
+
+(check (= 2 (read-tree-count trees1-str))
+       (= 1 (read-tree-count "
 #...#
 .....
 .....
 .....
-#...#"))))
-       (= 30 (count (tree-squares (read-trees "
+#...#"))
+       (= 30 (read-tree-count "
 #####
 #####
 #####
 #####
-#####")))))
+#####")))
 
 ;; Once again, 'input' was saved to the Desktop:
 (comment
@@ -362,3 +367,80 @@ false
       count)
   ;;=> MY INPUT ONLY:
   408)
+
+;; Next: allow rotations.  Their notion of "square" looks a little
+;; funny given how my browser renders the text, but sketching out a
+;; few grids on paper reveals a simplifying assumption: that one can
+;; take any given square previously found of length $l$, and "rotate"
+;; it by $n$ steps, up to $l-1$.  "Rotation" here means that upper
+;; left moves right, upper right moves down, lower left moves up,
+;; lower right moves left.  One must then "multiply" the number of
+;; squares by $l$ to get the resulting set of points to test:
+(defn- squares-with-rotation [board]
+  (let [[nr nc] (dims board)]
+    (apply concat
+           (for [r0 (range (- nr 1))
+                 r1 (range (inc r0) nr)
+                 c0 (range (- nc 1))
+                 c1 (range (inc c0) nc)
+                 :when (= (- r1 r0)
+                          (- c1 c0))]
+             (for [l (range (- c1 c0))]
+               [[r0 (+ c0 l)]
+                [(+ r0 l) c1]
+                [(- r1 l) c0]
+                [r1 (- c1 l)]])))))
+
+(defn tree-squares-with-rotation [board]
+  (->> board
+       squares-with-rotation
+       (filter (partial tree-square? board))))
+
+;; Do some checks.  Update our parse+count function:
+(defn read-tree-count' [tree-str]
+  (->> tree-str
+       read-trees
+       tree-squares-with-rotation
+       count))
+
+(check (= 1 (read-tree-count' "
+#...#
+.....
+.....
+.....
+#...#"))
+       (= 1 (read-tree-count' "
+....#..
+.......
+#......
+.......
+......#
+.......
+..#...."))
+       (= 6 (read-tree-count' "
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#.."))
+       (= 5 (read-tree-count' "
+#.###
+.##.#
+##.##
+.#.#.
+.##.#"))
+       (= 196 (read-tree-count' "
+#######
+#######
+#######
+#######
+#######
+#######
+#######")))
+
+(comment
+  (read-tree-count' (slurp-input))
+  ;;=>
+  2529)
